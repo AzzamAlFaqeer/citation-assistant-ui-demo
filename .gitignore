@@ -1,0 +1,9 @@
+.dart_tool/
+build/
+.idea/
+.flutter-plugins-dependencies
+*.iml
+local.properties
+shots/
+.gradle/
+ios/Pods/
