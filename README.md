@@ -11,6 +11,26 @@ no server here. Every answer comes from a small in-process sample backend
 or paper text, no user documents, no personal data and no secrets are in this
 repository. Uploading a PDF only plays a fake progress bar.
 
+## Screenshots
+
+Web captures of the real UI with the built-in sample data (Chromium, not a
+phone). Arabic is the default language; each image is one language and theme.
+
+| Phone, Arabic, home | Phone, English, results |
+| --- | --- |
+| ![Phone in Arabic showing the home screen with the sample library](docs/screenshots/01-phone-ar-home.png) | ![Phone in English showing quotes with page and paragraph](docs/screenshots/02-phone-en-results.png) |
+
+| Wide, Arabic, results | Wide, English, dark mode |
+| --- | --- |
+| ![Wide Arabic layout with verbatim quotes](docs/screenshots/03-results-wide-ar.png) | ![Wide English layout in dark mode](docs/screenshots/04-dark-en-results.png) |
+
+| Tablet, English | Polite error when nothing matches |
+| --- | --- |
+| ![Tablet portrait layout in English](docs/screenshots/05-tablet-en-results.png) | ![Arabic error card with suggested fixes](docs/screenshots/06-error-ar.png) |
+
+Regenerate them with the "Web screenshots" workflow (Actions tab) or
+`python scripts/capture_screenshots.py` after `flutter build web`.
+
 ## Why it exists
 
 Free CI screenshots of the real UI on an Android emulator and an iOS
@@ -41,6 +61,7 @@ and en-dark: home, loading, results, quote page, no-match error card.
 - `lib/identity/`: the "Ink and Manuscript" visual identity as a reusable theme
   (see its README).
 - `lib/demo_api.dart`: sample-data backend.
+- `scripts/capture_screenshots.py`: web screenshot capture for the gallery.
 - `test/`: widget tests across six screen sizes, both languages and themes.
 
 ## Font
