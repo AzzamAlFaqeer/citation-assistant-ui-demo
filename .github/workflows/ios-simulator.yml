@@ -37,14 +37,24 @@ jobs:
           xcrun simctl list devicetypes | grep -E "iPhone|iPad" || true
           cat > pick.py <<'PY'
           import json, os, re, subprocess, sys
-          rt = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "-j"]))["runtimes"]
-          rt = [r for r in rt if r["platform"] == "iOS" and r["isAvailable"]]
-          dt = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devicetypes", "-j"]))["devicetypes"]
+          rts = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "-j"]))["runtimes"]
+          rts = [r for r in rts if r["platform"] == "iOS" and r["isAvailable"]]
+          def ver(r):
+              return tuple(int(x) for x in re.findall(r"\d+", r.get("version", "0")))
+          rts.sort(key=ver)
           rx = re.compile(os.environ["DEVICE_REGEX"])
-          dt = [d for d in dt if rx.search(d["name"])]
-          if not rt or not dt:
-              sys.exit("no matching simulator runtime or device type")
-          print(dt[-1]["identifier"], rt[-1]["identifier"])
+          def rank(d):
+              n = [int(x) for x in re.findall(r"\d+", d["name"])]
+              return (n[0] if n else 0, d["name"])
+          # Newest runtime that supports at least one matching device type,
+          # and only device types that runtime lists as supported.
+          for rt in reversed(rts):
+              dts = [d for d in rt.get("supportedDeviceTypes", []) if rx.search(d["name"])]
+              if dts:
+                  dts.sort(key=rank)
+                  print(dts[-1]["identifier"], rt["identifier"])
+                  sys.exit(0)
+          sys.exit("no iOS runtime supports a matching device type")
           PY
           read DT RUNTIME < <(python3 pick.py)
           rm pick.py
