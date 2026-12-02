@@ -1,0 +1,53 @@
+name: iOS simulator screenshots
+
+# Manual only. Runs integration_test on iPhone and iPad simulators on a macOS
+# runner against the in-process sample-data backend. Free on public repos.
+# The ios/ folder is generated here because the repo ships only Android and web.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  simulator:
+    runs-on: macos-14
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: phone
+            device: "iPhone 15"
+          - name: tablet
+            device: "iPad Pro 13-inch (M4)"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Generate the iOS project
+        run: flutter create --platforms=ios --project-name citation_assistant --org com.example .
+      - run: flutter pub get
+      - name: Boot a simulator
+        run: |
+          xcrun simctl list devicetypes | grep -i "${{ matrix.device }}" || true
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(r[-1]['identifier'])")
+          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x for x in json.load(sys.stdin)['devicetypes'] if x['name']=='${{ matrix.device }}']; print(d[0]['identifier'])")
+          UDID=$(xcrun simctl create "demo-${{ matrix.name }}" "$DT" "$RUNTIME")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Run integration_test
+        run: >-
+          flutter drive
+          --driver=test_driver/integration_test.dart
+          --target=integration_test/screens_test.dart
+          --dart-define=PROFILE=ios-${{ matrix.name }}
+          -d "$UDID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-${{ matrix.name }}-screenshots
+          path: shots/*.png
+          if-no-files-found: warn
