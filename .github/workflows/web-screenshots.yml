@@ -1,0 +1,45 @@
+name: Web screenshots
+
+# Manual only. Builds the web app, drives it with Playwright against the
+# in-process sample data, uploads the PNGs as an artifact and, when "commit"
+# is true, commits them to docs/screenshots with [skip ci].
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit the PNGs to docs/screenshots"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: flutter pub get
+      - run: flutter build web --release --no-wasm-dry-run
+      - run: python scripts/capture_screenshots.py --out docs/screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-screenshots
+          path: docs/screenshots/*.png
+      - name: Commit screenshots
+        if: ${{ inputs.commit }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/*.png
+          git diff --cached --quiet || (git commit -m "Update web screenshots [skip ci]" && git push)
