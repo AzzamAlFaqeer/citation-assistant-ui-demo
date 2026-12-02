@@ -9,16 +9,16 @@ on:
 
 jobs:
   simulator:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: phone
-            device: "iPhone 15"
+            device_regex: '^iPhone [0-9]+$'
           - name: tablet
-            device: "iPad Pro 13-inch (M4)"
+            device_regex: '^iPad Pro 1[13]-inch'
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -30,10 +30,25 @@ jobs:
         run: flutter create --platforms=ios --project-name citation_assistant --org com.example .
       - run: flutter pub get
       - name: Boot a simulator
+        env:
+          DEVICE_REGEX: ${{ matrix.device_regex }}
         run: |
-          xcrun simctl list devicetypes | grep -i "${{ matrix.device }}" || true
-          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(r[-1]['identifier'])")
-          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x for x in json.load(sys.stdin)['devicetypes'] if x['name']=='${{ matrix.device }}']; print(d[0]['identifier'])")
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -E "iPhone|iPad" || true
+          cat > pick.py <<'PY'
+          import json, os, re, subprocess, sys
+          rt = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "-j"]))["runtimes"]
+          rt = [r for r in rt if r["platform"] == "iOS" and r["isAvailable"]]
+          dt = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devicetypes", "-j"]))["devicetypes"]
+          rx = re.compile(os.environ["DEVICE_REGEX"])
+          dt = [d for d in dt if rx.search(d["name"])]
+          if not rt or not dt:
+              sys.exit("no matching simulator runtime or device type")
+          print(dt[-1]["identifier"], rt[-1]["identifier"])
+          PY
+          read DT RUNTIME < <(python3 pick.py)
+          rm pick.py
+          echo "device type: $DT, runtime: $RUNTIME"
           UDID=$(xcrun simctl create "demo-${{ matrix.name }}" "$DT" "$RUNTIME")
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
