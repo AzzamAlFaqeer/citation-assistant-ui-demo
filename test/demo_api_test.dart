@@ -17,6 +17,21 @@ void main() {
     );
   });
 
+  test('demo summarize returns sections with verbatim passages', () async {
+    final r = await DemoApi().summarize(file: 'sample-sleep.pdf');
+    expect(r.sections.length, 2);
+    expect(r.sections.first.title, 'Sleep and memory');
+    expect(r.sections.first.passages, isNotEmpty);
+    expect(r.sections.first.passages.first.page, 1);
+    expect(r.reference, isNotEmpty);
+    expect(r.notices, isNotEmpty);
+  });
+
+  test('demo summarize defaults to the first document', () async {
+    final r = await DemoApi().summarize();
+    expect(r.file, 'sample-sleep.pdf');
+  });
+
   test('demo upload reports progress then a finished document', () async {
     final api = DemoApi();
     final id = await api.startUpload('x.pdf', const [1, 2, 3]);
