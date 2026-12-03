@@ -171,6 +171,74 @@ class DemoApi implements Api {
   }
 
   @override
+  Future<SummaryResult> summarize({String? file}) async {
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    final target = file ?? _docs.first.file;
+    if (_docs.every((d) => d.file != target)) {
+      throw ApiError(
+        ar: 'نعتذر منك. الملف غير موجود.',
+        en: 'We are sorry. File not found.',
+        suggestionsAr: const ['اختر مستنداً من المكتبة.'],
+      );
+    }
+    final arabic = target.contains('arabic');
+    final source = arabic ? _ar : _en;
+    // Synthetic demo sections, in the book's own order, with verbatim
+    // passages from the sample data above (not from any real book).
+    return SummaryResult(
+      file: target,
+      title: _titles[target],
+      pages: arabic ? 1 : 4,
+      structure: 'headings',
+      sections: [
+        SummarySection(
+          index: 1,
+          title: arabic ? 'حركة الترجمة وأثرها' : 'Sleep and memory',
+          pageStart: 1,
+          pageEnd: 2,
+          passages: [
+            for (final e in source.take(2))
+              SummaryPassage(
+                text: e.$3,
+                page: e.$1,
+                paragraph: e.$2,
+                method: arabic ? 'ocr' : 'text',
+              ),
+          ],
+        ),
+        if (!arabic)
+          SummarySection(
+            index: 2,
+            title: 'Note-taking and learning',
+            pageStart: 3,
+            pageEnd: 4,
+            passages: [
+              SummaryPassage(
+                text: source.last.$3,
+                page: source.last.$1,
+                paragraph: source.last.$2,
+                method: 'text',
+              ),
+            ],
+          ),
+      ],
+      reference: arabic
+          ? 'م. مترجم (2023). مجموعة أبحاث تجريبية. دار العرض.'
+          : 'Demo Author (2024). Synthetic sample document: sleep and memory. Demo Press.',
+      notices: [
+        Notice(
+          ar: 'طريقة البنية: عناوين مكتشفة آلياً. راجع المستند الأصلي للتأكد من حدود الموضوعات.',
+          en: 'Structure: detected headings. Check the original document for exact topic bounds.',
+        ),
+        Notice(
+          ar: 'التلخيص انتقاء آلي لمقاطع من النص الأصلي حرفياً، وليس إعادة صياغة شاملة للمستند.',
+          en: 'The summary is a machine selection of verbatim passages, not a rewritten digest of the whole document.',
+        ),
+      ],
+    );
+  }
+
+  @override
   Future<void> deleteDocument(String file) async {
     _docs = _docs.where((d) => d.file != file).toList();
   }
