@@ -127,6 +127,10 @@ class DemoApi implements Api {
           'جرّب كلمات من النص مثل: sleep memory أو الترجمة.',
           'هذه نسخة عرض بمستندات تجريبية فقط.',
         ],
+        suggestionsEn: const [
+          'Try words from the text, such as: sleep memory.',
+          'This is a demo build with sample documents only.',
+        ],
       );
     }
     scored.sort((a, b) => b.$1.compareTo(a.$1));
@@ -179,6 +183,7 @@ class DemoApi implements Api {
         ar: 'نعتذر منك. الملف غير موجود.',
         en: 'We are sorry. File not found.',
         suggestionsAr: const ['اختر مستنداً من المكتبة.'],
+        suggestionsEn: const ['Pick a document from the library.'],
       );
     }
     final arabic = target.contains('arabic');
